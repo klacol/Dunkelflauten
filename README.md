@@ -67,6 +67,7 @@ generation`, GET `/public_power`) observed during it:
 | [src/dunkelflauten/cli.py](src/dunkelflauten/cli.py) | Command line script tying it all together |
 | [src/dunkelflauten/config.py](src/dunkelflauten/config.py) | Loads the persisted query range from [dunkelflauten.config.json](dunkelflauten.config.json) |
 | [data/\<country\>/\<year\>/](data/) | Generated JSON + CSV files, one calendar year per folder |
+| [.vscode/tasks.json](.vscode/tasks.json) | VS Code tasks: fetch & classify, statistics, README table update/check |
 
 GitHub renders `.csv` files as browsable tables directly in the file view, so
 the CSV files under `data/` can be inspected without any tooling – the JSON
@@ -126,6 +127,11 @@ year before the current one) are fetched once and then left untouched on
 subsequent runs – only the current, still-growing year is re-fetched every
 time. Pass `--force` to re-fetch and overwrite past years too (e.g. after
 Energy-Charts revises historical values).
+
+The recurring steps are available as VS Code tasks (Terminal > Run Task…),
+defined in [.vscode/tasks.json](.vscode/tasks.json): *Dunkelflauten: fetch &
+classify* (also the default build task, `Ctrl+Shift+B`), *statistics report*,
+*update README table* and *check README table*.
 
 ## Yearly summary DE
 

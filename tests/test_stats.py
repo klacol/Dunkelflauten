@@ -311,6 +311,20 @@ def test_update_readme_preserves_crlf_line_endings(scratch_dir):
     assert "\n" not in raw.replace("\r\n", "")
 
 
+def test_update_readme_adds_a_missing_trailing_newline(scratch_dir):
+    readme = scratch_dir / "README.md"
+    readme.write_text(
+        f"{BLOCK_START_LINE}\n| 1999 | stale |\n{BLOCK_END}",  # no trailing newline
+        encoding="utf-8",
+    )
+    summaries = yearly_summary([_event(date(2024, 3, 1), 2, "A")], today=date(2026, 12, 10))
+
+    assert update_readme(readme, summaries, Path("data"), "de") == "updated"
+    text = readme.read_text(encoding="utf-8")
+    assert text.endswith("\n")
+    assert not text.endswith("\n\n")
+
+
 def test_update_readme_reports_missing_markers_and_missing_file(scratch_dir):
     plain = scratch_dir / "README.md"
     plain.write_text("# Title\n\nno table here\n", encoding="utf-8")

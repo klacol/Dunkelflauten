@@ -9,4 +9,5 @@ dist/
 .pytest_tmp*/
 .test_scratch_*/
 .mypy_cache/
-.vscode/
+.vscode/*
+!.vscode/tasks.json

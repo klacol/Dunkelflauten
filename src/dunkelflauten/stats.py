@@ -597,8 +597,8 @@ def update_readme(
     if updated == lines:
         return "unchanged"
 
-    trailing_newline = newline if text.endswith(("\n", "\r")) else ""
-    readme.write_text(newline.join(updated) + trailing_newline, encoding="utf-8")
+    # text files end with a newline, even if the file did not before
+    readme.write_text(newline.join(updated) + newline, encoding="utf-8")
     return "updated"
 
 
