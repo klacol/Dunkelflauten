@@ -6,5 +6,7 @@ venv/
 build/
 dist/
 .pytest_cache/
+.pytest_tmp*/
+.test_scratch_*/
 .mypy_cache/
 .vscode/

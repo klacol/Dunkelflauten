@@ -9,6 +9,10 @@ The queried date range (country, start, optional end) is persisted in
 dunkelflauten.config.json so it doesn't need to be repeated on every run.
 --end defaults to today when neither --end nor a config "end" is set.
 
+After fetching, the charts under docs/charts/ and the "Yearly summary" table in
+README.md are regenerated from the CSV files, so both stay in sync with the data
+(pass --no-readme to skip the README update).
+
 Usage:
     python -m dunkelflauten.cli                              # uses dunkelflauten.config.json
     python -m dunkelflauten.cli --start 2025-01-01 --end 2025-10-21   # overrides config
@@ -27,6 +31,7 @@ from .classification import classify_events, summarize
 from .config import DEFAULT_CONFIG_PATH, load_config
 from .energy_analysis import annotate_energy_metrics, fetch_power_series
 from .export import write_csv, write_json
+from .stats import collect_events, trend_line, update_readme, yearly_summary
 
 CATEGORY_A_BAND_PERCENT = (0.0, 40.0)
 CATEGORY_B_BAND_PERCENT = (40.0, 60.0)
@@ -40,6 +45,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--end", default=None, type=date.fromisoformat, help="End date, YYYY-MM-DD (overrides config, default: today)")
     parser.add_argument("--outdir", default="data", type=Path, help="Output folder (default: data)")
     parser.add_argument("--force", action="store_true", help="Re-fetch and overwrite complete past years too")
+    parser.add_argument(
+        "--no-readme",
+        action="store_true",
+        help="Do not rewrite the yearly summary table in README.md after the run",
+    )
     return parser.parse_args(argv)
 
 
@@ -76,7 +86,15 @@ def _process_year(country: str, year_start: date, year_end: date, year_dir: Path
             print(f"    total residual energy (load - renewables): {stats['total_residual_energy_gwh']:,.1f} GWh")
 
 
-def run(country: str, start: date, end: date, outdir: Path, force: bool = False) -> None:
+def run(
+    country: str,
+    start: date,
+    end: date,
+    outdir: Path,
+    force: bool = False,
+    update_readme_table: bool = True,
+    readme: Path = Path("README.md"),
+) -> None:
     today = date.today()
     for year in range(start.year, end.year + 1):
         year_start, year_end = _year_bounds(year, start, end)
@@ -98,6 +116,21 @@ def run(country: str, start: date, end: date, outdir: Path, force: bool = False)
     for path in chart_paths:
         print(f"  {path}")
 
+    summaries = yearly_summary(collect_events(outdir, country))
+
+    if update_readme_table:
+        status = update_readme(readme, summaries, outdir, country)
+        messages = {
+            "updated": f"{readme}: yearly summary table updated",
+            "unchanged": f"{readme}: yearly summary table already up to date",
+            "no-file": f"{readme}: not found, table not updated",
+            "no-markers": f"{readme}: no yearly-summary markers, table not updated",
+        }
+        print(messages[status])
+
+    print(f"\nTrend (complete years only): {trend_line(summaries)}")
+    print("Full statistics: python -m dunkelflauten.stats")
+
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
@@ -105,7 +138,7 @@ def main(argv: list[str] | None = None) -> None:
     country = args.country or config.country
     start = args.start or config.start
     end = args.end or config.end or date.today()
-    run(country, start, end, args.outdir, args.force)
+    run(country, start, end, args.outdir, args.force, not args.no_readme)
 
 
 if __name__ == "__main__":
