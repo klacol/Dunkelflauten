@@ -131,5 +131,24 @@
     "peak_residual_load_gw": 67.49,
     "residual_energy_gwh": 6102.7,
     "label": "A5"
+  },
+  {
+    "id": "DE-A-2026-08",
+    "country": "de",
+    "category": "A",
+    "band_lower_percent": 0.0,
+    "band_upper_percent": 40.0,
+    "start_date": "2026-12-03",
+    "end_date": "2026-12-07",
+    "length_days": 5,
+    "battery_bufferable_days": 1,
+    "critical_days": 4,
+    "min_renewable_share_percent": 15.8,
+    "avg_renewable_share_percent": 18.34,
+    "avg_load_gw": 63.0,
+    "avg_residual_load_gw": 58.01,
+    "peak_residual_load_gw": 71.7,
+    "residual_energy_gwh": 6961.5,
+    "label": "A5"
   }
 ]
