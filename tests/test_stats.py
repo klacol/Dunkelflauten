@@ -249,6 +249,26 @@ def test_markdown_table_links_the_csv_files_and_marks_the_running_year():
     assert rows[1].startswith("| 2026* |")
 
 
+def test_markdown_table_reports_critical_days_as_percentage_of_the_year():
+    summaries = yearly_summary(
+        [
+            _event(date(2024, 1, 1), 37, "A", critical_days=36),
+            _event(date(2025, 1, 1), 37, "A", critical_days=36),
+        ],
+        today=date(2026, 12, 10),
+    )
+
+    # 2024 is a leap year, 2025 is not.
+    assert summaries[2024].days_in_year == 366
+    assert summaries[2025].days_in_year == 365
+    assert summaries[2024].total_critical_days_percent == pytest.approx(36 / 366 * 100)
+    assert summaries[2025].total_critical_days_percent == pytest.approx(36 / 365 * 100)
+
+    rows = markdown_yearly_table(summaries, Path("data"), "de").splitlines()
+    assert rows[0].endswith("| 36 | 9.8 % |")
+    assert rows[1].endswith("| 36 | 9.9 % |")
+
+
 # --------------------------------------------------------------------------- #
 # README updater
 # --------------------------------------------------------------------------- #

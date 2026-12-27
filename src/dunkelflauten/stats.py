@@ -32,6 +32,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import calendar
 import csv
 import math
 from dataclasses import dataclass, field
@@ -123,6 +124,16 @@ class YearSummary:
     @property
     def total_residual_energy_gwh(self) -> float:
         return sum(self.residual_energy_gwh.values())
+
+    @property
+    def days_in_year(self) -> int:
+        """Calendar days in this year (366 in leap years)."""
+        return 366 if calendar.isleap(self.year) else 365
+
+    @property
+    def total_critical_days_percent(self) -> float:
+        """Total critical days as a percentage of all calendar days in the year."""
+        return 100.0 * self.total_critical_days / self.days_in_year
 
     @property
     def days_below_60_percent(self) -> int:
@@ -505,9 +516,9 @@ BLOCK_START_LINE = (
 
 TABLE_HEADER = (
     "| Year | Dunkelflauten A (0-40 %) | Critical days A | Dunkelflauten B (40-60 %) "
-    "| Critical days B | Total Dunkelflauten | Total critical days |"
+    "| Critical days B | Total Dunkelflauten | Total critical days | Total critical days (% of year) |"
 )
-TABLE_SEPARATOR = "| --- | :---: | :---: | :---: | :---: | :---: | :---: |"
+TABLE_SEPARATOR = "| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
 
 
 def markdown_yearly_table(
@@ -523,7 +534,8 @@ def markdown_yearly_table(
             f"| {s.critical_days['A']} "
             f"| [{s.events['B']}]({(data_dir / country / str(year) / 'dunkelflauten_B.csv').as_posix()}) "
             f"| {s.critical_days['B']} "
-            f"| {s.total_events} | {s.total_critical_days} |"
+            f"| {s.total_events} | {s.total_critical_days} "
+            f"| {s.total_critical_days_percent:.1f} % |"
         )
     return "\n".join(lines)
 
@@ -541,6 +553,12 @@ def markdown_yearly_block(
             f"\\* {partial_years[0]} is the current, incomplete year and will change when new "
             f"Energy-Charts data becomes available.",
         ]
+    lines += [
+        "",
+        "The percentage column divides `Total critical days` by all calendar days of the "
+        "respective year (366 in leap years); for the current, incomplete year it therefore "
+        "uses the full calendar year as denominator.",
+    ]
     lines.append(BLOCK_END)
     return "\n".join(lines)
 
