@@ -14,9 +14,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-import requests
-
-from .api_client import API_BASE_URL, REQUEST_TIMEOUT_SECONDS
+from .api_client import EnergyChartsUnavailableError, get_json
 from .models import DunkelflauteEvent
 
 LOAD_SERIES_NAME = "Load"
@@ -47,17 +45,29 @@ class EnergyMetrics:
 
 def fetch_power_series(country: str, start: date, end: date) -> PowerTimeSeries:
     """Fetch Load and Residual load for [start, end] in one request (GET /public_power)."""
-    response = requests.get(
-        f"{API_BASE_URL}/public_power",
-        params={"country": country, "start": start.isoformat(), "end": end.isoformat()},
-        timeout=REQUEST_TIMEOUT_SECONDS,
+    payload = get_json(
+        "/public_power",
+        {"country": country, "start": start.isoformat(), "end": end.isoformat()},
     )
-    response.raise_for_status()
-    payload = response.json()
+    try:
+        unix_seconds = payload["unix_seconds"]
+        production_types = payload["production_types"]
+    except (KeyError, TypeError) as exc:
+        raise EnergyChartsUnavailableError(
+            "unexpected response from /public_power: "
+            "missing 'unix_seconds' or 'production_types'"
+        ) from exc
 
     tz = ZoneInfo(COUNTRY_TIMEZONES.get(country, DEFAULT_TIMEZONE))
-    timestamps = [datetime.fromtimestamp(s, tz=tz) for s in payload["unix_seconds"]]
-    series_by_name = {series["name"]: series["data"] for series in payload["production_types"]}
+    try:
+        timestamps = [datetime.fromtimestamp(s, tz=tz) for s in unix_seconds]
+        series_by_name = {
+            series["name"]: series["data"] for series in production_types
+        }
+    except (KeyError, TypeError, ValueError) as exc:
+        raise EnergyChartsUnavailableError(
+            "unexpected response from /public_power: malformed series data"
+        ) from exc
 
     return PowerTimeSeries(
         timestamps=timestamps,

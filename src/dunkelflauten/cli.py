@@ -22,10 +22,17 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import sys
 from datetime import date
 from pathlib import Path
 
-from .api_client import get_daily_renewable_share_range
+from .api_client import (
+    EnergyChartsError,
+    EnergyChartsRequestError,
+    EnergyChartsUnavailableError,
+    find_missing_days,
+    get_daily_renewable_share_range,
+)
 from .charts import generate_charts
 from .classification import classify_events, summarize
 from .config import DEFAULT_CONFIG_PATH, load_config
@@ -60,8 +67,24 @@ def _year_bounds(year: int, start: date, end: date) -> tuple[date, date]:
 def _process_year(country: str, year_start: date, year_end: date, year_dir: Path) -> None:
     daily_shares = get_daily_renewable_share_range(country, year_start, year_end)
     if not daily_shares:
-        print(f"  no renewable-share data available for {country} between {year_start} and {year_end}, skipping")
-        return
+        raise EnergyChartsUnavailableError(
+            f"no renewable-share data returned for {country.upper()} "
+            f"between {year_start} and {year_end}"
+        )
+
+    missing_days = find_missing_days(daily_shares, year_start, year_end)
+    if missing_days:
+        total_days = (year_end - year_start).days + 1
+        shown = ", ".join(day.isoformat() for day in missing_days[:10])
+        if len(missing_days) > 10:
+            shown += f", ... ({len(missing_days)} days total)"
+        print(
+            "  WARNING: incomplete renewable-share data for "
+            f"{country.upper()} {year_start.year}: only {total_days - len(missing_days)} "
+            f"of {total_days} days returned"
+        )
+        print(f"  Missing day(s): {shown}")
+        print("  This year/period is INCOMPLETE and must not be treated as final.")
 
     a_events = classify_events(daily_shares, *CATEGORY_A_BAND_PERCENT, "A", country)
     b_events = classify_events(daily_shares, *CATEGORY_B_BAND_PERCENT, "B", country)
@@ -138,7 +161,36 @@ def main(argv: list[str] | None = None) -> None:
     country = args.country or config.country
     start = args.start or config.start
     end = args.end or config.end or date.today()
-    run(country, start, end, args.outdir, args.force, not args.no_readme)
+    try:
+        run(country, start, end, args.outdir, args.force, not args.no_readme)
+    except EnergyChartsUnavailableError as exc:
+        print(
+            "\nERROR: Energy-Charts API is unavailable "
+            "(outage, rate limit or unexpected response).",
+            file=sys.stderr,
+        )
+        print(f"  {exc}", file=sys.stderr)
+        print(
+            "Aborted: the affected year was not written; charts and README were not updated.",
+            file=sys.stderr,
+        )
+        raise SystemExit(3) from None
+    except EnergyChartsRequestError as exc:
+        print("\nERROR: Energy-Charts API rejected the request.", file=sys.stderr)
+        print(f"  {exc}", file=sys.stderr)
+        print(
+            "Aborted: the affected year was not written; charts and README were not updated.",
+            file=sys.stderr,
+        )
+        raise SystemExit(4) from None
+    except EnergyChartsError as exc:
+        print("\nERROR: Energy-Charts API request failed.", file=sys.stderr)
+        print(f"  {exc}", file=sys.stderr)
+        print(
+            "Aborted: the affected year was not written; charts and README were not updated.",
+            file=sys.stderr,
+        )
+        raise SystemExit(3) from None
 
 
 if __name__ == "__main__":
