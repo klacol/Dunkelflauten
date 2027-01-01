@@ -155,9 +155,7 @@ the full calendar year.
 | 2023 | [17](data/de/2023/dunkelflauten_A.csv) | 38 | [31](data/de/2023/dunkelflauten_B.csv) | 86 | 48 | 124 | 34.0 % |
 | 2024 | [11](data/de/2024/dunkelflauten_A.csv) | 31 | [41](data/de/2024/dunkelflauten_B.csv) | 90 | 52 | 121 | 33.1 % |
 | 2025 | [16](data/de/2025/dunkelflauten_A.csv) | 41 | [37](data/de/2025/dunkelflauten_B.csv) | 78 | 53 | 119 | 32.6 % |
-| 2026* | [9](data/de/2026/dunkelflauten_A.csv) | 19 | [36](data/de/2026/dunkelflauten_B.csv) | 73 | 45 | 92 | 25.2 % |
-
-\* 2026 is the current, incomplete year and will change when new Energy-Charts data becomes available.
+| 2026 | [9](data/de/2026/dunkelflauten_A.csv) | 19 | [36](data/de/2026/dunkelflauten_B.csv) | 73 | 45 | 92 | 25.2 % |
 
 The percentage column divides `Total critical days` by all calendar days of the respective year (366 in leap years); for the current, incomplete year it therefore uses the full calendar year as denominator.
 <!-- yearly-summary:end -->
